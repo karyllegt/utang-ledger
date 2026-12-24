@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Utang Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0c0c0c; --panel:#141414; --ink:#f2f0ef; --mute:#8d8988; --dim:#3a3939;
+    --line:#2a2929; --hi:#b7b3b2; --late:#e6e1df;
+    --serif:"Fraunces", Georgia, "Times New Roman", serif;
+    --sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--ink); }
+  body { font:15px/1.55 var(--sans); -webkit-font-smoothing:antialiased; min-height:100vh; }
+  button { font:inherit; cursor:pointer; color:inherit; }
+  input { font:inherit; color:var(--ink); }
+  .page { max-width:1080px; margin:0 auto; padding:56px 40px 80px; }
+
+  /* masthead */
+  .mast { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:1px solid var(--ink); padding-bottom:18px; gap:24px; flex-wrap:wrap; }
+  .mast h1 { margin:0; font:300 64px/0.95 var(--serif); letter-spacing:-2px; font-variation-settings:"opsz" 144; }
+  .mast h1 em { font-style:italic; color:var(--hi); }
+  .mast .tag-line { font-size:12px; text-transform:uppercase; letter-spacing:2px; color:var(--mute); text-align:right; }
+
+  /* figures */
+  .figs { display:grid; grid-template-columns:1.4fr 1fr 1fr; border-bottom:1px solid var(--line); }
+  .fig { padding:32px 28px 30px 0; }
+  .fig + .fig { padding-left:28px; border-left:1px solid var(--line); }
+  .lbl { font-size:11px; text-transform:uppercase; letter-spacing:1.8px; color:var(--mute); font-weight:600; }
+  .num { font:300 58px/1 var(--serif); letter-spacing:-2px; margin-top:12px; font-variation-settings:"opsz" 144; font-feature-settings:"tnum"; }
+  .fig:first-child .num { font-size:88px; font-weight:300; }
+  .note { font-size:13px; color:var(--mute); margin-top:10px; }
+  .meter { height:2px; background:var(--dim); margin-top:18px; }
+  .meter i { display:block; height:100%; width:0; background:var(--ink); transition:width .5s; }
+
+  /* section heads */
+  .sec { display:flex; align-items:baseline; justify-content:space-between; margin:52px 0 16px; }
+  .sec h2 { margin:0; font:600 26px/1 var(--serif); letter-spacing:-.5px; font-variation-settings:"opsz" 72; }
+  .sec .idx { font-size:11px; letter-spacing:1.8px; text-transform:uppercase; color:var(--mute); }
+
+  /* entry form */
+  form.add { display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:0; border:1px solid var(--line); background:var(--panel); }
+  form.add > div { padding:14px 18px; border-right:1px solid var(--line); }
+  form.add label { display:block; font-size:10px; text-transform:uppercase; letter-spacing:1.6px; color:var(--mute); font-weight:600; }
+  form.add input { width:100%; background:transparent; border:none; outline:none; font-size:17px; padding:6px 0 0; }
+  form.add input::placeholder { color:var(--dim); }
+  form.add > div:focus-within { background:#1b1b1b; }
+  form.add button { border:none; background:var(--ink); color:var(--bg); padding:0 34px; font-weight:600; letter-spacing:.3px; }
+  form.add button:hover { background:var(--hi); }
+
+  /* tabs */
+  .bar2 { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .tabs { display:flex; gap:30px; }
+  .tab { background:none; border:none; padding:14px 0 13px; color:var(--mute); font-size:14px; font-weight:500; border-bottom:2px solid transparent; margin-bottom:-1px; }
+  .tab:hover { color:var(--ink); }
+  .tab.on { color:var(--ink); border-bottom-color:var(--ink); font-weight:700; }
+  .search { background:transparent; border:none; border-bottom:1px solid var(--dim); padding:8px 2px; width:230px; font-size:14px; margin-bottom:8px; outline:none; }
+  .search::placeholder { color:var(--mute); }
+  .search:focus { border-bottom-color:var(--ink); }
+
+  /* table */
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:1.6px; color:var(--mute); font-weight:600; padding:16px 14px 12px 0; border-bottom:1px solid var(--ink); }
+  td { padding:20px 14px 20px 0; border-bottom:1px solid var(--line); vertical-align:middle; }
+  tbody tr:hover td { background:#101010; }
+  .r { text-align:right; font-feature-settings:"tnum"; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  th.r { text-align:right; }
+  .who { font-weight:600; font-size:16px; }
+  .ref { font-size:12px; color:var(--mute); font-family:ui-monospace, Menlo, Consolas, monospace; margin-top:3px; letter-spacing:.2px; }
+  .tag { display:inline-block; font-size:11px; text-transform:uppercase; letter-spacing:1.2px; font-weight:700; padding:4px 0; border-bottom:1px solid currentColor; white-space:nowrap; }
+  .tag.late { color:var(--ink); border-bottom-style:dashed; }
+  .tag.due { color:var(--mute); }
+  .tag.ok { color:var(--ink); }
+
+  .pay-in { width:96px; background:transparent; border:none; border-bottom:1px solid var(--dim); padding:6px 2px; text-align:right; font-size:15px; outline:none; font-feature-settings:"tnum"; }
+  .pay-in:focus { border-bottom-color:var(--ink); }
+  .pay-in::placeholder { color:var(--dim); }
+  .acts { display:flex; gap:14px; justify-content:flex-end; align-items:center; }
+  .act { background:none; border:none; padding:0; font-size:13px; font-weight:700; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px; }
+  .act:hover { color:var(--hi); }
+  .ghost { background:none; border:none; padding:0; font-size:13px; color:var(--mute); }
+  .ghost:hover { color:var(--ink); }
+  .empty { padding:56px 0; color:var(--mute); text-align:center; font-family:var(--serif); font-style:italic; font-size:20px; border-bottom:1px solid var(--line); }
+  .toolbar { display:flex; justify-content:flex-end; padding:16px 0; }
+
+  .remind { margin-top:24px; border:1px solid var(--ink); padding:20px 22px; display:flex; justify-content:space-between; gap:18px; align-items:flex-start; }
+  .remind p { margin:0; font:italic 300 19px/1.5 var(--serif); }
+  .foot { margin-top:64px; font-size:12px; color:var(--mute); border-top:1px solid var(--line); padding-top:18px; max-width:640px; line-height:1.6; }
+
+  @media (max-width:760px) {
+    .page { padding:32px 20px 60px; }
+    .mast h1 { font-size:46px; }
+    .figs { grid-template-columns:1fr; }
+    .fig, .fig + .fig { padding:24px 0; border-left:none; border-top:1px solid var(--line); }
+    .fig:first-child { border-top:none; }
+    .fig:first-child .num { font-size:64px; }
+    form.add { grid-template-columns:1fr 1fr; }
+    form.add > div:first-child { grid-column:1 / -1; }
+    form.add button { padding:16px; }
+    .hide-sm { display:none; }
+    .search { width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="mast">
+    <h1>Utang <em>Ledger</em></h1>
+    <div class="tag-line">Sari-sari credit record</div>
+  </header>
+
+  <section class="figs">
+    <div class="fig"><div class="lbl">Owed to you</div><div class="num" id="owed">₱0</div><div class="note" id="openNote">No open entries</div></div>
+    <div class="fig"><div class="lbl">Verified payments</div><div class="num" id="verified">0</div><div class="note">Matched by QR Ph reference</div></div>
+    <div class="fig"><div class="lbl">Paid on time</div><div class="num" id="rate">—</div><div class="meter"><i id="rateBar"></i></div><div class="note" id="rateNote">Builds with each payment</div></div>
+  </section>
+
+  <div class="sec"><h2>New utang</h2><span class="idx">01</span></div>
+  <form id="addForm" class="add">
+    <div><label for="name">Customer</label><input id="name" placeholder="Mang Ben" required autocomplete="off"></div>
+    <div><label for="amount">Amount (₱)</label><input id="amount" type="number" min="1" step="1" placeholder="250" required></div>
+    <div><label for="due">Due date</label><input id="due" type="date" required></div>
+    <button type="submit">Add entry</button>
+  </form>
+
+  <div class="sec"><h2>Records</h2><span class="idx">02</span></div>
+  <div class="bar2">
+    <div class="tabs">
+      <button class="tab on" data-tab="open">Open</button>
+      <button class="tab" data-tab="paid">Paid</button>
+      <button class="tab" data-tab="customers">Customers</button>
+    </div>
+    <input class="search" id="search" placeholder="Search customer">
+  </div>
+  <div id="remindBox"></div>
+  <div id="list"></div>
+  <div class="toolbar" id="toolbar" style="display:none"><button class="ghost" id="exportBtn">Export CSV</button></div>
+
+  <p class="foot">Demo: "Verify" simulates a QR Ph payment matched by reference. Partial payments are allowed. In the full product, the customer scans the store's QR Ph code and the ledger matches it automatically. Entries stay in this browser only.</p>
+</div>
+
+<script>
+const KEY = "utang-ledger-v5";
+let store = null;
+try { store = window.localStorage; store.getItem(KEY); } catch (e) { store = null; }
+let records = [];
+try { records = JSON.parse(store ? (store.getItem(KEY) || "[]") : "[]"); } catch (e) { records = []; }
+let tab = "open", q = "", remindId = null;
+
+const today = () => new Date().toISOString().slice(0, 10);
+const peso = n => "₱" + Number(n).toLocaleString("en-PH", { maximumFractionDigits: 0 });
+const save = () => { try { if (store) store.setItem(KEY, JSON.stringify(records)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ref = () => "QRPH-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+const paidSum = r => r.pays.reduce((s, p) => s + p.amt, 0);
+const remain = r => r.amount - paidSum(r);
+const isPaid = r => remain(r) <= 0;
+const lastPay = r => r.pays.length ? r.pays[r.pays.length - 1].on : null;
+const onTime = r => isPaid(r) && lastPay(r) <= r.due;
+const matches = r => !q || r.name.toLowerCase().includes(q.toLowerCase());
+
+function render() {
+  const open = records.filter(r => !isPaid(r));
+  const done = records.filter(isPaid);
+  const payCount = records.reduce((s, r) => s + r.pays.length, 0);
+  const ot = done.filter(onTime).length;
+  const rate = done.length ? Math.round(ot / done.length * 100) : null;
+
+  document.getElementById("owed").textContent = peso(open.reduce((s, r) => s + remain(r), 0));
+  document.getElementById("openNote").textContent = open.length ? `${open.length} open entr${open.length > 1 ? "ies" : "y"}` : "No open entries";
+  document.getElementById("verified").textContent = payCount;
+  document.getElementById("rate").textContent = rate === null ? "—" : rate + "%";
+  document.getElementById("rateBar").style.width = (rate || 0) + "%";
+  document.getElementById("rateNote").textContent = rate === null ? "Builds with each payment" : `${ot} of ${done.length} fully paid by due date`;
+
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  document.getElementById("toolbar").style.display = tab === "customers" ? "flex" : "none";
+  const list = document.getElementById("list");
+  let html = "";
+
+  if (tab === "open") {
+    const items = open.filter(matches).sort((a, b) => a.due.localeCompare(b.due));
+    html = items.length ? `<table><thead><tr><th>Customer</th><th class="r">Owed</th><th class="hide-sm">Due</th><th class="r">Pay now</th><th></th></tr></thead><tbody>` +
+      items.map(r => {
+        const overdue = r.due < today();
+        return `<tr><td class="who">${esc(r.name)}<div class="ref">${r.pays.length ? paidSum(r) + " paid so far" : "No payments yet"}</div></td>
+          <td class="r">${peso(remain(r))}</td>
+          <td class="hide-sm"><span class="tag ${overdue ? "late" : "due"}">${overdue ? "Overdue" : esc(r.due)}</span></td>
+          <td class="r"><input class="pay-in" type="number" min="1" max="${remain(r)}" placeholder="${remain(r)}" data-amt="${r.id}"></td>
+          <td><div class="acts"><button class="act" data-verify="${r.id}">Verify</button><button class="ghost" data-remind="${r.id}">Remind</button><button class="ghost" data-del="${r.id}">Delete</button></div></td></tr>`;
+      }).join("") + `</tbody></table>` : `<div class="empty">No open utang.</div>`;
+  } else if (tab === "paid") {
+    const items = done.filter(matches).sort((a, b) => lastPay(b).localeCompare(lastPay(a)));
+    html = items.length ? `<table><thead><tr><th>Customer</th><th class="r">Amount</th><th class="hide-sm">Paid on</th><th class="hide-sm">Payment refs</th><th>Status</th></tr></thead><tbody>` +
+      items.map(r => `<tr><td class="who">${esc(r.name)}</td><td class="r">${peso(r.amount)}</td>
+        <td class="hide-sm">${esc(lastPay(r))}</td>
+        <td class="hide-sm">${r.pays.map(p => `<span class="ref">${esc(p.ref)}</span>`).join(" ")}</td>
+        <td><span class="tag ${onTime(r) ? "ok" : "late"}">${onTime(r) ? "On time" : "Late"}</span></td></tr>`).join("") + `</tbody></table>`
+      : `<div class="empty">No fully paid utang yet.</div>`;
+  } else {
+    const groups = {};
+    records.filter(matches).forEach(r => {
+      const k = r.name.trim().toLowerCase();
+      groups[k] = groups[k] || { name: r.name.trim(), loans: 0, borrowed: 0, owed: 0, done: 0, ontime: 0 };
+      const g = groups[k];
+      g.loans++; g.borrowed += r.amount; g.owed += Math.max(0, remain(r));
+      if (isPaid(r)) { g.done++; if (onTime(r)) g.ontime++; }
+    });
+    const rows = Object.values(groups).sort((a, b) => b.owed - a.owed);
+    html = rows.length ? `<table><thead><tr><th>Customer</th><th class="r">Loans</th><th class="r hide-sm">Borrowed</th><th class="r">Still owed</th><th class="r">Paid on time</th></tr></thead><tbody>` +
+      rows.map(g => `<tr><td class="who">${esc(g.name)}</td><td class="r">${g.loans}</td><td class="r hide-sm">${peso(g.borrowed)}</td><td class="r">${peso(g.owed)}</td>
+        <td class="r">${g.done ? g.ontime + " of " + g.done : "—"}</td></tr>`).join("") + `</tbody></table>`
+      : `<div class="empty">No customers yet.</div>`;
+  }
+
+  list.innerHTML = html;
+  const rb = document.getElementById("remindBox");
+  const target = records.find(r => r.id === remindId);
+  rb.innerHTML = target && !isPaid(target) ? `<div class="remind"><p>${esc(reminderText(target))}</p><button class="ghost" id="closeRemind">Close</button></div>` : "";
+}
+
+function reminderText(r) {
+  return `Magandang araw po, ${r.name}! Paalala lang po: may utang pa po kayo na ${peso(remain(r))}, due sa ${r.due}. Salamat po!`;
+}
+
+function exportCsv() {
+  const lines = [["Customer", "Amount", "Remaining", "Due", "Status", "Payments"].join(",")];
+  records.forEach(r => lines.push([
+    `"${r.name.replace(/"/g, '""')}"`, r.amount, Math.max(0, remain(r)), r.due,
+    isPaid(r) ? (onTime(r) ? "Paid on time" : "Paid late") : (r.due < today() ? "Overdue" : "Open"),
+    `"${r.pays.map(p => p.on + " " + p.amt + " " + p.ref).join("; ")}"`
+  ].join(",")));
+  try {
+    const blob = new Blob([lines.join("\n")], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "utang-ledger.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) {}
+}
+
+document.getElementById("addForm").addEventListener("submit", e => {
+  e.preventDefault();
+  records.push({ id: crypto.randomUUID(), name: document.getElementById("name").value.trim(),
+    amount: Number(document.getElementById("amount").value), due: document.getElementById("due").value,
+    pays: [] });
+  save(); e.target.reset(); tab = "open"; remindId = null; render();
+});
+
+document.getElementById("list").addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.verify) {
+    const r = records.find(x => x.id === t.dataset.verify);
+    const input = document.querySelector(`[data-amt="${r.id}"]`);
+    let amt = Number(input && input.value) || remain(r);
+    amt = Math.min(Math.max(1, Math.round(amt)), remain(r));
+    r.pays.push({ amt, on: today(), ref: ref() });
+    save(); if (isPaid(r)) tab = "paid"; remindId = null; render();
+  } else if (t.dataset.del) {
+    records = records.filter(x => x.id !== t.dataset.del); save(); remindId = null; render();
+  } else if (t.dataset.remind) {
+    remindId = t.dataset.remind; render();
+  }
+});
+document.getElementById("remindBox").addEventListener("click", e => {
+  if (e.target.id === "closeRemind") { remindId = null; render(); }
+});
+document.querySelector(".tabs").addEventListener("click", e => {
+  if (e.target.dataset.tab) { tab = e.target.dataset.tab; remindId = null; render(); }
+});
+document.getElementById("search").addEventListener("input", e => { q = e.target.value.trim(); render(); });
+document.getElementById("exportBtn").addEventListener("click", exportCsv);
+
+render();
+</script>
+</body>
+</html>
